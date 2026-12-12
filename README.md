@@ -1,10 +1,12 @@
-## Marketing Campaign Performance Analysis
+<img width="590" height="331" alt="Screenshot 2026-12-12 182246" src="https://github.com/user-attachments/assets/da57e4ff-f0e1-4e7f-947b-623556de5b3e" />## Marketing Campaign Performance Analysis
 
 End-to-end analysis of ~2,020 marketing campaigns: data cleaning in **SQL Server**, metric definitions in **Power BI (DAX)**, and a two-page dashboard covering spend, funnel metrics and acquisition cost by channel.
 
 > **Headline finding:** after cleaning, the channels are almost indistinguishable on efficiency (CPA ≈ $9.2–$10.4, CPC ≈ $1.2–$1.3). An apparent "Email and Facebook are expensive" pattern in the raw data came from five `$500,000` spend values and an inconsistent CPA calculation, not from real channel performance. See [Key findings](#key-findings).
 
-![Dashboard overview](images/dashboard_overview.png)
+![Dashboard overview](<img width="590" height="331" alt="Screenshot 2026-12-12 182246" src="https://github.com/user-attachments/assets/dc0c2348-1d46-4b53-9d4f-1b47cb5ee29f" />
+) (<img width="590" height="331" alt="Screenshot 2026-12-12 182246" src="https://github.com/user-attachments/assets/a53b2c52-5f01-440b-b599-7516ffaff985" />
+)
 <!-- [Add screenshots of both pages to /images] -->
 
 ## Dataset
