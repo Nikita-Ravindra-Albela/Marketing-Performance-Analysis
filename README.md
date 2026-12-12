@@ -1,6 +1,6 @@
 ## Marketing Campaign Performance Analysis
 
-End-to-end analysis of ~2,000 marketing campaigns: data cleaning in **SQL Server**, metric definitions in **Power BI (DAX)**, and a two-page dashboard covering spend, funnel metrics and acquisition cost by channel.
+End-to-end analysis of ~2,020 marketing campaigns: data cleaning in **SQL Server**, metric definitions in **Power BI (DAX)**, and a two-page dashboard covering spend, funnel metrics and acquisition cost by channel.
 
 > **Headline finding:** after cleaning, the channels are almost indistinguishable on efficiency (CPA ≈ $9.2–$10.4, CPC ≈ $1.2–$1.3). An apparent "Email and Facebook are expensive" pattern in the raw data came from five `$500,000` spend values and an inconsistent CPA calculation, not from real channel performance. See [Key findings](#key-findings).
 
