@@ -88,6 +88,13 @@ Conversion Rate = DIVIDE ( SUM ( Fact_Campaign[Conversions] ), [Clicks (Known Co
 3. **Inconsistent CPA inputs bias the metric.** Dividing all spend by only the known conversions overstates CPA by about 12% on the cleaned data ($11.23 vs $10.04).
 4. **Spend is spread evenly.** No channel takes more than about 21% of the budget.
 
+#Recommendations
+
+1. Hold the budget mix for now. The CPA gap between the best and worst named channels is under $1 ($9.47 Instagram vs $10.41 Email). That is too small to justify a reallocation on cost alone.
+2. Run one controlled test. Shift ~10% of Email spend to Instagram for 6 weeks. Success means CPA stays at or below ~$10 and conversions don't fall. The upside is modest (well under 1% more conversions), so only scale it if revenue per customer holds up.
+3. Measure value, not just cost. Add revenue and retention data and compare ROAS and CLV by channel. Email may reach existing customers, which could justify a similar CPA.
+4. Close the tracking gaps. 5% of campaigns have no channel and 10% have no recorded conversions. Enforce channel tagging and conversion tracking at source before the next budget cycle.
+
 ## Limitations
 
 - No revenue, customer or retention data, so CLV and ROAS cannot be calculated.
