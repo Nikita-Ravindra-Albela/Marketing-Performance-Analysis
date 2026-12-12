@@ -37,8 +37,8 @@ The raw file is deliberately messy. Each issue below was found by profiling the 
 4. **Duplicate campaigns removed.** 20 campaigns appeared twice with identical records, and the duplicates were dropped (2,020 → 2,000 rows). For one campaign the two records differed only in `Campaign_Tag` (a parsing issue); the correct tag was recovered from the record that had it.
 
 5. **`Spend` standardised.** Spend was stored as mixed text (317 rows carried a `$` prefix). The symbol was removed and the column cast to a numeric type. Two further problems were found:
-   - **19 campaigns (0.95%) with negative spend** (−$19.3K in total). Their absolute values imply normal CPCs ($0.59–$1.83 vs $0.53–$1.96 for the rest), which suggests sign errors rather than refunds. [Decision: flipped to positive / excluded / left as is, and why.] Treating them any of those three ways moves CPA by at most about $0.10 ($10.04 flipped or excluded, $9.94 left as is) and CPC by about $0.01.
-   - **5 campaigns at exactly $500,000** (next-highest value $8,922; 99th percentile $7,183). [Decision: excluded as placeholder/invalid, or otherwise. Document your choice.]
+   - **19 campaigns (0.95%) with negative spend** (−$19.3K in total). Their absolute values imply normal CPCs ($0.59–$1.83 vs $0.53–$1.96 for the rest), which suggests sign errors rather than refunds. Treating them any of those three ways moves CPA by at most about $0.10 ($10.04 flipped or excluded, $9.94 left as is) and CPC by about $0.01.
+   - **5 campaigns at exactly $500,000** (next-highest value $8,922; 99th percentile $7,183). 
 
 6. **Missing `Conversions` (200 of 2,000, 10%).** Left as NULL in SQL, not filled. See [Missing conversions](#missing-conversions).
 
