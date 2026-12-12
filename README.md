@@ -5,13 +5,16 @@ End-to-end analysis of ~2,000 marketing campaigns: data cleaning in **SQL Server
 > **Headline finding:** after cleaning, the channels are almost indistinguishable on efficiency (CPA ≈ $9.2–$10.4, CPC ≈ $1.2–$1.3). An apparent "Email and Facebook are expensive" pattern in the raw data came from five `$500,000` spend values and an inconsistent CPA calculation, not from real channel performance. See [Key findings](#key-findings).
 
 ![Dashboard overview]
+
+
 <img width="590" height="331" alt="Screenshot 2026-12-12 182246" src="https://github.com/user-attachments/assets/a6fa0cb7-2f0c-4903-8810-3f3d32429131" />
 <img width="592" height="329" alt="Screenshot 2026-12-12 182304" src="https://github.com/user-attachments/assets/77a986e5-7c97-4f7e-b054-528ed665ba6f" />
 
 
+
 ## Dataset
 
-- **Source:** [Kaggle: add dataset name and link]. Licence: [add].
+- **Source:** [[Kaggle:](https://www.kaggle.com/datasets/govindsingh9447/marketing-campaign-data-messy)].
 - **Size:** 2,020 raw rows, 12 columns (one row per campaign).
 - **Period:** campaign start dates from 2023-01-01 to 2024-01-01.
 - **Columns:** `Campaign_ID`, `Campaign_Name`, `Start_Date`, `End_Date`, `Channel`, `Impressions`, `Clicks`, `Spend`, `Conversions`, `Active`, `Campaign_Tag`.
