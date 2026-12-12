@@ -1,11 +1,12 @@
 -- Date Profiling --
-
+USE marketing_campaign_data;
+GO
 -- Checking Start Date distribution for mixed dates --
 SELECT
-      Start_Date,
-      TRY_CONVERT(DATE, Start_Date, 23)
+      [Start_Date],
+      TRY_CONVERT(DATE, [Start_Date], 23)
       AS iso_date,
-      TRY_CONVERT(DATE, Start_Date, 103)
+      TRY_CONVERT(DATE, [Start_Date], 103)
       AS british_date
 FROM dbo.raw_data;
 
