@@ -102,25 +102,66 @@ SELECT *
 FROM dbo.stg_marketing_campaign2;
 
 -- Fixing the spend column with mixed values --
-SELECT *
-FROM dbo.stg_marketing_campaign2;
+SELECT Spend
+FROM dbo.stg_marketing_campaign2
+WHERE Spend IS NOT NULL
+  AND TRY_CONVERT(DECIMAL(18,2), Spend) IS NULL;
+GO
+
+ALTER TABLE dbo.stg_marketing_campaign2
+ALTER COLUMN Spend DECIMAL(18,2) NULL;
+GO
+
+SELECT COUNT(*)   AS negative_rows,
+       SUM(Spend) AS negative_total
+FROM dbo.stg_marketing_campaign2
+WHERE Spend < 0;
 
 
-SELECT
-      Spend AS original_spend,
-      REPLACE(LTRIM(RTRIM(Spend)), '$', '') AS clean_spend,
-      TRY_CONVERT(
-          DECIMAL(18,2),
-          REPLACE(LTRIM(RTRIM(Spend)), '$', '')
-        ) AS numeric_spend
+SELECT SUM(Spend) AS total_spend_before
 FROM dbo.stg_marketing_campaign2;
+GO
+
+-- Audit Flag --
+IF COL_LENGTH('dbo.stg_marketing_campaign2', 'spend_sign_corrected') IS NULL
+    ALTER TABLE dbo.stg_marketing_campaign2
+    ADD spend_sign_corrected BIT NOT NULL
+        CONSTRAINT DF_stg_mc2_spend_sign_corrected DEFAULT 0;
+GO
+
+BEGIN TRANSACTION;
 
 UPDATE dbo.stg_marketing_campaign2
-SET Spend = REPLACE(LTRIM(RTRIM(Spend)), '$', '');
+SET spend_sign_corrected = 1,
+    Spend = ABS(Spend)
+WHERE Spend < 0;
 
-SELECT *
-FROM dbo.stg_marketing_campaign2;
+DECLARE @rows INT = @@ROWCOUNT;
 
+IF @rows <> 19
+BEGIN
+    ROLLBACK TRANSACTION;
+    PRINT 'Rolled back: expected 19 rows, updated ' + CAST(@rows AS VARCHAR(10));
+END
+ELSE
+BEGIN
+    COMMIT TRANSACTION;
+    PRINT 'Committed: 19 rows corrected';
+END
+GO
+
+SELECT COUNT(*) AS still_negative
+FROM dbo.stg_marketing_campaign2
+WHERE Spend < 0; 
+
+SELECT COUNT(*) AS flagged_rows
+FROM dbo.stg_marketing_campaign2
+WHERE spend_sign_corrected = 1;
+
+SELECT SUM(Spend) AS total_spend_after
+FROM dbo.stg_marketing_campaign2; 
+
+-- Checking if mixed dates exists in Start Date column --
 SELECT
       [Start_Date],
       COUNT(CASE
@@ -145,7 +186,4 @@ SELECT
 FROM dbo.stg_marketing_campaign2
 GROUP BY Campaign_Type;
 
-SELECT
-      COUNT(CASE
-                 WHEN 
 
