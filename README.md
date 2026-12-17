@@ -9,7 +9,7 @@ End-to-end analysis of ~2,000 marketing campaigns: data cleaning in **SQL Server
 
 ## Dataset
 
-- **Source:** [Kaggle: add dataset name and link]. Licence: [add].
+- **Source:** [Kaggle:Marketing Campaign Data (Messy)] (https://www.kaggle.com/datasets/govindsingh9447/marketing-campaign-data-messy). Licence: MIT.
 - **Size:** 2,020 raw rows, 12 columns (one row per campaign).
 - **Period:** campaign start dates from 2023-01-01 to 2024-01-01.
 - **Columns:** `Campaign_ID`, `Campaign_Name`, `Start_Date`, `End_Date`, `Channel`, `Impressions`, `Clicks`, `Spend`, `Conversions`, `Active`, `Campaign_Tag`.
