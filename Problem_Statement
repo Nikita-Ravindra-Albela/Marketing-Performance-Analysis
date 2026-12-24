@@ -1,0 +1,20 @@
+Improving marketing campaign cost-effectiveness
+
+A marketing team ran about 2,000 campaigns across multiple channels but lacks a reliable view of which ones use the budget efficiently. The campaign data has duplicate records, inconsistent formats and labels, missing conversions and unexplained negative spend, so performance can't be compared with confidence.
+
+This project cleans and validates the data in SQL Server, then compares cost per conversion, cost per click, click-through rate and conversion rate to recommend where future budget should go.
+
+Key questions
+
+Which channels and campaign types deliver conversions at the lowest cost?
+Does higher spend bring proportionally more conversions?
+Do campaigns with high click-through rates also convert cheaply?
+How much do missing conversions and negative spend affect the conclusions?
+
+Scope and assumptions
+
+Negative spend is treated as an accounting adjustment. This is an assumption that the data doesn't confirm.
+The data has no revenue figures, so the project measures cost-effectiveness, not profit or return on investment (ROI).
+The findings describe associations in past campaigns and don't prove that moving budget will cause better results.
+
+Success criteria: a reproducible cleaned dataset, a one-page dashboard and a budget recommendation with its limitations stated.
