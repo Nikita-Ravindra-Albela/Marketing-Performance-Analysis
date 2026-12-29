@@ -1,132 +1,140 @@
-# Marketing Campaign Performance Analysis
+# Marketing Campaign Cost-Effectiveness Analysis
 
-End-to-end analysis of 2,020 marketing campaigns: data cleaning in **SQL Server**, metric definitions in **Power BI (DAX)**, and a two-page dashboard covering spend, funnel metrics and acquisition cost by channel.
+**Smarter budget decisions start with a closer look and a tested plan.**
 
-> **Headline finding:** after cleaning, the channels are almost indistinguishable on efficiency (CPA ≈ $9.2–$10.4, CPC ≈ $1.2–$1.3). An apparent "Email and Facebook are expensive" pattern in the raw data came from five `$500,000` spend values and an inconsistent CPA calculation, not from real channel performance. See [Key findings](#key-findings).
+SQL Server and Power BI analysis of 2,000 marketing campaigns (Kaggle dataset).
 
-![Dashboard overview](images/dashboard_overview.png)
-<!-- [Add screenshots of both pages to /images] -->
+## Summary
 
-## Dataset
+- Five campaigns, each with a spend of exactly 500,000, make up 40% of gross spend.
+- Overall cost per acquisition (CPA) is $16.02 with them and $10.04 without them.
+- Without them, named channels perform similarly ($9.48 to $10.39).
+- The highest-spend quarter has a higher CPA than the lowest ($11.56 vs $7.19, without the five).
 
-- **Source:** [Kaggle:Marketing Campaign Data (Messy)] (https://www.kaggle.com/datasets/govindsingh9447/marketing-campaign-data-messy). Licence: MIT.
-- **Size:** 2,020 raw rows, 12 columns (one row per campaign).
-- **Period:** campaign start dates from 2023-01-01 to 2024-01-01.
-- **Columns:** `Campaign_ID`, `Campaign_Name`, `Start_Date`, `End_Date`, `Channel`, `Impressions`, `Clicks`, `Spend`, `Conversions`, `Active`, `Campaign_Tag`.
-- Raw file: `data/marketing_campaign_data_messy.csv`
+**Recommendation:** verify the extreme records, test smaller budgets before scaling, and improve campaign tracking.
 
-## Tools
+## Business problem
 
-SQL Server (cleaning and validation), Power BI (data model, DAX measures, dashboard), Python/pandas (initial EDA).
+A marketing team needs to know which channels and campaign types turn spend into clicks and conversions efficiently. The raw data has duplicates, inconsistent labels, missing conversions and negative spend. There is no revenue data, so this project measures cost-effectiveness, not profit or ROI.
 
-## Data cleaning (SQL Server)
+### Key questions
 
-The raw file is deliberately messy. Each issue below was found by profiling the data in SQL, and the script for each fix is in `sql/`. Raw values are kept in the staging table; cleaned values are written to separate columns.
+1. Which channels and campaign types deliver conversions at the lowest cost?
+2. Does higher spend bring proportionally more conversions?
+3. Do campaigns with high click-through rates also convert cheaply?
+4. Do accounting adjustments or missing conversions change the conclusions?
 
-1. **Campaign type extracted from `Campaign_Name`.** Campaign type is not a column in the raw data, so it was parsed out of the name (e.g. `Q3_Winter_CMP-00003` → Winter), giving four types: Winter, Launch, BlackFriday, Summer. The quarter in the name matches the real start-date quarter only about 25% of the time (chance level), so campaign type is used as a label, not as evidence of seasonality.
+## Data flow
 
-2. **Mixed date formats in `Start_Date`.** The column mixed ISO dates (1,835 rows, with and without a timestamp) and British `dd/mm/yyyy` dates (185 rows). My initial Python EDA did not surface this pattern; SQL pattern checks did. All values were converted to ISO to match `End_Date`, which was already ISO. Because 67 British dates are ambiguous (day ≤ 12), the day-first reading was sanity-checked: 97% of those rows give a plausible campaign duration vs 7% if read month-first.
+```
+CSV (2,020 rows)
+  -> dbo.stg_marketing_campaign          raw table
+  -> dbo.vw_marketing_campaign_cleaned   types and labels standardised
+  -> dbo.vw_marketing_campaign_bands     duplicates removed, bands added
+  -> Power BI
+```
 
-3. **Duplicate `Clicks` column removed.** A second `Clicks` column (40 values) was a parsing artefact. Its values exceeded `Impressions` in every row (e.g. 86,385 clicks vs 86,305 impressions), violating the business rule that clicks cannot exceed impressions. The column was dropped entirely and the valid `Clicks` column kept.
+## Data cleaning
 
-4. **Duplicate campaigns removed.** 20 campaigns appeared twice with identical records, and the duplicates were dropped (2,020 → 2,000 rows). For one campaign the two records differed only in `Campaign_Tag` (a parsing issue); the correct tag was recovered from the record that had it.
+| Issue | Treatment |
+|---|---|
+| ISO and British date formats | Converted to `DATE` |
+| `$` signs in spend | Removed |
+| Misspelled channels | Standardised; `N/A` became `Unknown` |
+| Mixed `Active` values | Converted to `TRUE` / `FALSE` |
+| Campaign type inside campaign name | Extracted to its own column |
+| Second, sparse clicks column (`Clicks2`) | Excluded |
+| 20 extra rows for repeated campaign IDs | One row kept per campaign ID |
+| Inconsistent tag on `CMP-01377` | Set to `EM` in the raw table |
+| Missing conversions (200 campaigns) | Left as `NULL` |
+| Negative spend (19 campaigns) | Kept, reported as adjustments |
+| End date before start date (78 campaigns) | Marked `Date error` in the duration band |
 
-5. **`Spend` standardised.** Spend was stored as mixed text (317 rows carried a `$` prefix). The symbol was removed (`REPLACE(LTRIM(RTRIM(Spend)), '$', '')`) and the column converted to `DECIMAL(18,2)`, after checking that every value converted cleanly and none had more than two decimals. Two further problems were found:
-   - **19 campaigns (0.95%) with negative spend** (−$19.3K in total). Because this is a Kaggle dataset, these were **converted to positive with `ABS(Spend)`**, treating them as funded campaigns: each row has its own impressions and clicks, and the absolute values imply normal CPCs ($0.59–$1.83 vs $0.53–$1.96 for the rest). The change is flagged in `spend_sign_corrected` and the original values remain in the raw staging table. **In a real project, I would confirm these with the accounting team** to establish whether they are accounting adjustments or entry errors before deciding how to treat them. Sensitivity: flipping, excluding or leaving them as is moves CPA by at most about $0.10 ($10.04 flipped or excluded, $9.94 left as is) and CPC by about $0.01. Flipping raised total spend by $38.6K (about 0.6%).
-   - **5 campaigns at exactly $500,000** (next-highest value $8,922; 99th percentile $7,183). [Decision: excluded as placeholder/invalid, or otherwise. Document your choice.]
+### Bands
 
-6. **Missing `Conversions` (200 of 2,000, 10%).** Left as NULL in SQL, not filled. See [Missing conversions](#missing-conversions).
-
-7. **`Active` standardised.** The column mixed representations of the same value (`True`/`False`, `Yes`/`No`, `Y`, `1`/`0`) and was converted to a single boolean.
-
-**Also handled** [confirm these match your SQL]:
-- Channel typos (`E-mail`, `Insta_gram`, `Tik_Tok`, `Gogle`, `Facebok`) standardised to five channel names.
-- 100 campaigns with no channel (no pattern by date, size or type; all carry an invalid tag, `XX` or `INVALID`) labelled `Unknown`, since the dataset gives no way to recover the value.
-- Header whitespace trimmed (`' Campaign_ID '`, `'Clicks '`).
-- 78 campaigns have `End_Date` before `Start_Date`. [Describe: flagged / excluded / kept.]
+- `Click_Band`: quarters by clicks.
+- `Spend_Band`: quarters by non-negative spend (S1 lowest, S4 highest); negative spend is grouped separately.
+- `CTR_Band`: thirds by click-through rate.
+- `Duration_Band`: 0-7, 8-14 and 15+ days.
 
 ## Metric definitions
 
-All metrics are ratios of **totals**, not averages of per-campaign ratios.
-
 | Metric | Definition |
 |---|---|
-| CTR | Σ clicks ÷ Σ impressions |
-| CPC | Σ spend ÷ Σ clicks |
-| Conversion rate | Σ conversions ÷ Σ clicks, over campaigns with known conversions |
-| CPA | Σ spend ÷ Σ conversions, over campaigns with known conversions |
+| Gross spend | Sum of positive spend |
+| Spend adjustment | Sum of negative spend |
+| Net spend | Gross spend plus adjustments |
+| CTR | Clicks / impressions |
+| CPC | Positive spend / clicks |
+| CPA | Positive spend / conversions, using only campaigns with a known conversion value |
+| Conversion rate | Conversions / clicks |
 
-CPA = CPC ÷ conversion rate, so a CPA difference between channels must come from CPC, conversion rate, or both.
+Ratios are calculated from totals, not by averaging each campaign's ratio.
 
-```DAX
-Spend (Known Conv) =
-CALCULATE ( SUM ( Fact_Campaign[Spend] ), NOT ISBLANK ( Fact_Campaign[Conversions] ) )
+## Headline figures
 
-CPA = DIVIDE ( [Spend (Known Conv)], SUM ( Fact_Campaign[Conversions] ) )
+| Measure | Value |
+|---|---|
+| Campaigns | 2,000 |
+| Gross spend | $6,234,809.36 |
+| Adjustments | -$19,288.80 |
+| Net spend | $6,215,520.56 |
+| CTR | 3.01% |
+| CPA | $16.02 |
 
-Clicks (Known Conv) =
-CALCULATE ( SUM ( Fact_Campaign[Clicks] ), NOT ISBLANK ( Fact_Campaign[Conversions] ) )
+## Findings
 
-Conversion Rate = DIVIDE ( SUM ( Fact_Campaign[Conversions] ), [Clicks (Known Conv)] )
-```
+### Channels
 
-## Key findings
+| Channel | CPA, all campaigns | CPA, without five extremes |
+|---|---|---|
+| Unknown | $9.17 | $9.17 |
+| Instagram | $9.48 | $9.48 |
+| TikTok | $10.21 | $10.21 |
+| Facebook | $24.56 | $10.03 |
+| Google Ads | $10.31 | $10.31 |
+| Email | $26.32 | $10.39 |
 
-*Cleaned data: 1,995 campaigns, $3.75M spend, CTR 3.01%, CPC $1.25. CPA and conversion rate use the 1,796 campaigns with known conversions.* 
+### Spend level
 
-| Channel | Spend share | CPC | CPA | Conversion rate |
-|---|---|---|---|---|
-| Facebook | 20.9% | $1.27 | $10.01 | 12.6% |
-| TikTok | 20.6% | $1.25 | $10.21 | 12.3% |
-| Email | 18.6% | $1.26 | $10.41 | 12.2% |
-| Google Ads | 18.3% | $1.29 | $10.31 | 12.6% |
-| Instagram | 16.9% | $1.23 | $9.47 | 12.9% |
-| Unknown | 4.7% | $1.16 | $9.17 | 12.7% |
+The highest-spend quarter has a CPA of about $24.00 against $7.20 for the lowest. Without the extremes the gap is $11.56 against $7.19. This is an association, not proof that higher budgets cause higher costs.
 
-1. **No channel is meaningfully more efficient.** CPA ranges from $9.47 to $10.41 across named channels, and CPC from $1.23 to $1.29. Differences this small should not drive budget decisions.
-2. **The raw data told a misleading story.** On uncleaned data, Email showed a $35 CPA and 35% of spend. Three of its campaigns carried $500,000 each, which is $1.5M of Email's $2.2M "spend". Removing five rows changes the conclusion.
-3. **Inconsistent CPA inputs bias the metric.** Dividing all spend by only the known conversions overstates CPA by about 12% on the cleaned data ($11.23 vs $10.04).
-4. **Spend is spread evenly.** No channel takes more than about 21% of the budget.
+### Campaign type
 
-# Recommendations
+Conversion rates range from 10.78% (BlackFriday) to 11.62% (Launch), so campaign type makes little difference.
 
-1. Hold the budget mix for now. The CPA gap between the best and worst named channels is under $1 ($9.47 Instagram vs $10.41 Email). That is too small to justify a reallocation on cost alone.
-2. Run one controlled test. Shift 10% of Email spend to Instagram for 6 weeks. Success means CPA stays at or below $10 and conversions don't fall. The upside is modest (well under 1% more conversions), so only scale it if revenue per customer holds up.
-3. Measure value, not just cost. Add revenue and retention data and compare ROAS and CLV by channel. Email may reach existing customers, which could justify a similar CPA.
-4. Close the tracking gaps. 5% of campaigns have no channel and 10% have no recorded conversions. Enforce channel tagging and conversion tracking at source before the next budget cycle.
+### Unknown channel
 
-## Limitations
+100 campaigns have no channel. Their tags are `XX` or `INVALID`, so the channel could not be recovered.
 
-- No revenue, customer or retention data, so CLV and ROAS cannot be calculated.
-- Channel is missing for 5% of campaigns and cannot be recovered.
-- The dataset appears synthetic (uniform conversion and click-through rates, random campaign naming), so findings illustrate method, not real-world performance.
-- The treatment of spend anomalies is an assumption; results should be re-run if that decision changes.
-- Conversions are credited to the channel recorded in the file; multi-touch attribution is not possible.
+## Recommendations
 
-## Lessons
+1. **Verify the five extreme records** before changing Email or Facebook budgets.
+2. **Test before scaling:** compare several moderate campaigns with one large one.
+3. **Study the most efficient campaigns,** using audience and creative information from outside this dataset.
+4. **Improve tracking:** require channel, tag and conversion values, and record a reason for negative spend.
 
-- Validate data before computing metrics: five rows changed the headline finding.
-- When values are missing, numerator and denominator must use matching rows.
-- Check formats explicitly. Python EDA read the mixed date formats without error; SQL pattern checks exposed them.
+## Dashboard
 
-## Repository structure
+- **Page 1, Overview:** headline cards, cost by channel, and spend against conversions.
+- **Page 2, Deep dive:** conversion rate by campaign type, CTR against CPA, efficient campaigns, and CPA for active campaigns.
+- **Slicers:** year and month, spend flag, channel and campaign type.
 
-```
-├── data/        raw CSV
-├── sql/         cleaning and validation scripts
-├── powerbi/     .pbix file
-├── images/      dashboard screenshots
-└── README.md
-```
+<!-- Add dashboard screenshots here -->
 
-## Next steps
+## Assumptions and limitations
 
-- Add spend-share and CPC-by-channel views, plus a monthly trend using `DimDate`.
-- Fix the mislabeled and duplicate dashboard charts.
-- With revenue data, extend to ROAS and CLV before any budget recommendation.
+- Negative spend is **assumed** to be accounting adjustments. The data does not confirm this or give adjustment dates.
+- The five extreme records cannot be verified, so results are reported with and without them.
+- CPA excludes campaigns with unknown conversions.
+- There is no revenue, audience or creative data.
+- Findings come from a public dataset and describe associations only.
 
-## Author
+## How to reproduce
 
-[Nikita Ravindra Albela] · [LinkedIn](www.linkedin.com/in/nikita-albela
-
-) · [Email](nikitaalbela@31gmail.com
+1. Create the database `marketing_campaign_data` in SQL Server (2016 SP1 or later).
+2. Import the CSV as `dbo.stg_marketing_campaign`.
+3. Set `Campaign_Tag` to `EM` for `CMP-01377`.
+4. Run the cleaned view script, then the bands view script.
+5. Check that the bands view returns 2,000 rows.
+6. Open the `.pbix` file, point it to your server and refresh.
