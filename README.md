@@ -1,6 +1,6 @@
 # Marketing Campaign Performance Analysis
 
-End-to-end analysis of ~2,000 marketing campaigns: data cleaning in **SQL Server**, metric definitions in **Power BI (DAX)**, and a two-page dashboard covering spend, funnel metrics and acquisition cost by channel.
+End-to-end analysis of 2,020 marketing campaigns: data cleaning in **SQL Server**, metric definitions in **Power BI (DAX)**, and a two-page dashboard covering spend, funnel metrics and acquisition cost by channel.
 
 > **Headline finding:** after cleaning, the channels are almost indistinguishable on efficiency (CPA ≈ $9.2–$10.4, CPC ≈ $1.2–$1.3). An apparent "Email and Facebook are expensive" pattern in the raw data came from five `$500,000` spend values and an inconsistent CPA calculation, not from real channel performance. See [Key findings](#key-findings).
 
@@ -9,7 +9,7 @@ End-to-end analysis of ~2,000 marketing campaigns: data cleaning in **SQL Server
 
 ## Dataset
 
-- **Source:** [Kaggle: add dataset name and link]. Licence: [add].
+- **Source:** [Kaggle:Marketing Campaign Data (Messy)] (https://www.kaggle.com/datasets/govindsingh9447/marketing-campaign-data-messy). Licence: MIT.
 - **Size:** 2,020 raw rows, 12 columns (one row per campaign).
 - **Period:** campaign start dates from 2023-01-01 to 2024-01-01.
 - **Columns:** `Campaign_ID`, `Campaign_Name`, `Start_Date`, `End_Date`, `Channel`, `Impressions`, `Clicks`, `Spend`, `Conversions`, `Active`, `Campaign_Tag`.
@@ -72,7 +72,7 @@ Conversion Rate = DIVIDE ( SUM ( Fact_Campaign[Conversions] ), [Clicks (Known Co
 
 ## Key findings
 
-*Cleaned data: 1,995 campaigns, $3.75M spend, CTR 3.01%, CPC $1.25. CPA and conversion rate use the 1,796 campaigns with known conversions.* [Confirm these after re-running the SQL.]
+*Cleaned data: 1,995 campaigns, $3.75M spend, CTR 3.01%, CPC $1.25. CPA and conversion rate use the 1,796 campaigns with known conversions.* 
 
 | Channel | Spend share | CPC | CPA | Conversion rate |
 |---|---|---|---|---|
@@ -87,6 +87,13 @@ Conversion Rate = DIVIDE ( SUM ( Fact_Campaign[Conversions] ), [Clicks (Known Co
 2. **The raw data told a misleading story.** On uncleaned data, Email showed a $35 CPA and 35% of spend. Three of its campaigns carried $500,000 each, which is $1.5M of Email's $2.2M "spend". Removing five rows changes the conclusion.
 3. **Inconsistent CPA inputs bias the metric.** Dividing all spend by only the known conversions overstates CPA by about 12% on the cleaned data ($11.23 vs $10.04).
 4. **Spend is spread evenly.** No channel takes more than about 21% of the budget.
+
+# Recommendations
+
+1. Hold the budget mix for now. The CPA gap between the best and worst named channels is under $1 ($9.47 Instagram vs $10.41 Email). That is too small to justify a reallocation on cost alone.
+2. Run one controlled test. Shift 10% of Email spend to Instagram for 6 weeks. Success means CPA stays at or below $10 and conversions don't fall. The upside is modest (well under 1% more conversions), so only scale it if revenue per customer holds up.
+3. Measure value, not just cost. Add revenue and retention data and compare ROAS and CLV by channel. Email may reach existing customers, which could justify a similar CPA.
+4. Close the tracking gaps. 5% of campaigns have no channel and 10% have no recorded conversions. Enforce channel tagging and conversion tracking at source before the next budget cycle.
 
 ## Limitations
 
